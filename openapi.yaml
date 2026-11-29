@@ -6,7 +6,8 @@ info:
     BED411 бие даалт - Арга хэмжээний API.
     Venue (газар), Organizer (зохион байгуулагч), Event (арга хэмжээ), Ticket (тасалбар).
 servers:
-  - url: http://localhost:4100
+  - url: /
+    description: Энэ server (ямар ч port дээр ажиллана)
 
 tags:
   - name: Venues
