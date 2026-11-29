@@ -3,7 +3,7 @@ info:
   title: Event API
   version: 1.0.0
   description: |
-    BED411 бие даалт — Арга хэмжээний API.
+    BED411 бие даалт - Арга хэмжээний API.
     Venue (газар), Organizer (зохион байгуулагч), Event (арга хэмжээ), Ticket (тасалбар).
 servers:
   - url: http://localhost:4100
@@ -108,7 +108,288 @@ paths:
               schema: { $ref: "#/components/schemas/EventList" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /organizers:
+    get:
+      tags: [Organizers]
+      summary: Бүх зохион байгуулагчийн жагсаалт
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizerList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    post:
+      tags: [Organizers]
+      summary: Шинэ зохион байгуулагч нэмэх
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/OrganizerInput"
+              required: [name]
+            example: { name: "Миний Ивент ХХК", phone: "99119911" }
+      responses:
+        "201":
+          description: Үүссэн
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organizer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
 
+  /organizers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Organizers]
+      summary: Нэг зохион байгуулагч (арга хэмжээний тоотой)
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizerWithCount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Organizers]
+      summary: Зохион байгуулагч засах (ирсэн талбарыг л)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrganizerInput" }
+            example: { phone: "88112233" }
+      responses:
+        "200":
+          description: Засагдсан
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organizer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Organizers]
+      summary: Зохион байгуулагч устгах (арга хэмжээнүүд үлдэж organizerId = null)
+      responses:
+        "204": { description: Устсан }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /organizers/{id}/events:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Organizers]
+      summary: Тухайн зохион байгуулагчийн арга хэмжээнүүд
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /events:
+    get:
+      tags: [Events]
+      summary: Арга хэмжээний жагсаалт (шүүлтүүр, эрэмбэ, хуудаслалт)
+      description: Бүх параметрийг хамт хэрэглэж болно. Буруу утга ирвэл 400.
+      parameters:
+        - name: q
+          in: query
+          description: title эсвэл description-д агуулагдсан үг (том жижиг үсэг ялгахгүй)
+          schema: { type: string, example: "концерт" }
+        - name: venueId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: organizerId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: hasOrganizer
+          in: query
+          description: false бол зохион байгуулагчгүй арга хэмжээнүүд
+          schema: { type: string, enum: ["true", "false"] }
+        - name: from
+          in: query
+          description: startsAt-ийн доод хязгаар (YYYY-MM-DD)
+          schema: { type: string, format: date, example: "2027-01-01" }
+        - name: to
+          in: query
+          description: startsAt-ийн дээд хязгаар, тэр өдрийг оролцуулна. from нь to-оос хойш бол 400
+          schema: { type: string, format: date, example: "2027-03-31" }
+        - name: isOpen
+          in: query
+          schema: { type: string, enum: ["true", "false"] }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [title, startsAt, durationMin, createdAt]
+            default: createdAt
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай. meta.total нь шүүлтүүрийн дараах тоо
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    post:
+      tags: [Events]
+      summary: Шинэ арга хэмжээ нэмэх
+      description: Байхгүй venueId эсвэл organizerId ирвэл 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/EventInput"
+              required: [title, startsAt, durationMin, capacity, venueId]
+            example:
+              title: "Миний арга хэмжээ"
+              description: "Туршилт"
+              startsAt: "2027-03-10T18:00:00Z"
+              durationMin: 120
+              capacity: 200
+              isOpen: true
+              venueId: 4
+              organizerId: 3
+      responses:
+        "201":
+          description: Үүссэн
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /events/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Events]
+      summary: Нэг арга хэмжээ (venue, organizer, тасалбарын тоотой)
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventDetail" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Events]
+      summary: Арга хэмжээ засах (ирсэн талбарыг л шалгаж засна)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventInput" }
+            example: { capacity: 300, isOpen: false }
+      responses:
+        "200":
+          description: Засагдсан
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Events]
+      summary: Арга хэмжээ устгах (тасалбарууд хамт устна)
+      responses:
+        "204": { description: Устсан }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /events/{id}/tickets:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Tickets]
+      summary: Тухайн арга хэмжээний тасалбарууд
+      parameters:
+        - name: sort
+          in: query
+          schema: { type: string, enum: [quantity, createdAt], default: createdAt }
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TicketList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Tickets]
+      summary: Тасалбар захиалах (нэг хүн нэг арга хэмжээнд нэг л удаа)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/TicketInput"
+              required: [buyerName, quantity]
+            example: { buyerName: "Цэцэгмарал", quantity: 2, note: "Урд эгнээ" }
+      responses:
+        "201":
+          description: Үүссэн
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Энэ хүн энэ арга хэмжээнд аль хэдийн захиалсан
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { message: "buyerName already exists", field: "buyerName" }
+
+  /tickets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [Tickets]
+      summary: Тасалбар засах
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TicketInput" }
+            example: { quantity: 4, note: "VIP" }
+      responses:
+        "200":
+          description: Засагдсан
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ticket" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Tickets]
+      summary: Тасалбар устгах
+      responses:
+        "204": { description: Устсан }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   parameters:
     Id:
