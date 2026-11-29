@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// A — Арга хэмжээ болох газар
+model Venue {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  events    Event[]
+}
+
+// D — Зохион байгуулагч
+model Organizer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  events    Event[]
+}
+
+// B — Арга хэмжээ (гол model)
+model Event {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  startsAt    DateTime
+  durationMin Int
+  capacity    Int
+  isOpen      Boolean    @default(true)
+  venueId     Int
+  venue       Venue      @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  organizerId Int?
+  organizer   Organizer? @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+  tickets     Ticket[]
+  createdAt   DateTime   @default(now())
+}
+
+// C — Тасалбар
+model Ticket {
+  id        Int      @id @default(autoincrement())
+  quantity  Int
+  note      String?
+  buyerName String
+  eventId   Int
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, buyerName])
+}
