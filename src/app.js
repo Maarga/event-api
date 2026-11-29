@@ -7,8 +7,14 @@ import venuesRouter from "./routes/venues.router.js";
 import organizersRouter from "./routes/organizers.router.js";
 import eventsRouter from "./routes/events.router.js";
 import ticketsRouter from "./routes/tickets.router.js";
+import fs from "node:fs";
+import YAML from "yaml";
+import swaggerUi from "swagger-ui-express";
 
 const app = express();
+const openapi = YAML.parse(
+  fs.readFileSync(new URL("../openapi.yaml", import.meta.url), "utf8")
+);
 const PORT = process.env.PORT ?? 3000;
 
 app.use(logger);
@@ -17,6 +23,7 @@ app.use(express.json());
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use("/venues", venuesRouter);
 app.use("/organizers", organizersRouter);

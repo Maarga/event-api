@@ -1,0 +1,295 @@
+openapi: 3.0.3
+info:
+  title: Event API
+  version: 1.0.0
+  description: |
+    BED411 бие даалт — Арга хэмжээний API.
+    Venue (газар), Organizer (зохион байгуулагч), Event (арга хэмжээ), Ticket (тасалбар).
+servers:
+  - url: http://localhost:4100
+
+tags:
+  - name: Venues
+    description: Арга хэмжээ болох газар
+  - name: Organizers
+    description: Зохион байгуулагч
+  - name: Events
+    description: Арга хэмжээ
+  - name: Tickets
+    description: Тасалбар
+
+paths:
+  /venues:
+    get:
+      tags: [Venues]
+      summary: Бүх газрын жагсаалт
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VenueList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    post:
+      tags: [Venues]
+      summary: Шинэ газар нэмэх
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VenueInput" }
+            example: { name: "Хүннү Молл" }
+      responses:
+        "201":
+          description: Үүссэн
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Venue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /venues/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Venues]
+      summary: Нэг газар (арга хэмжээний тоотой)
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VenueWithCount" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Venues]
+      summary: Газрын нэр засах
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VenueInput" }
+            example: { name: "Хүннү Молл Арена" }
+      responses:
+        "200":
+          description: Засагдсан
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Venue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Venues]
+      summary: Газар устгах (арга хэмжээтэй бол 409)
+      responses:
+        "204": { description: Устсан }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /venues/{id}/events:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Venues]
+      summary: Тухайн газрын арга хэмжээнүүд
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Амжилттай
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Эерэг бүхэл тоо
+      schema: { type: integer, minimum: 1, example: 1 }
+    Page:
+      name: page
+      in: query
+      description: Хуудасны дугаар (1-ээс эхэлнэ)
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      description: Нэг хуудсанд хэдэн мөр (1–50)
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+
+  responses:
+    BadRequest:
+      description: Буруу оролт
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "id must be a positive integer", field: "id" }
+    NotFound:
+      description: Олдсонгүй
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "Venue not found" }
+    Conflict:
+      description: Давхцал эсвэл холбоотой мөр байна
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "Cannot delete: related records exist" }
+
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        field: { type: string, description: Зөвхөн талбартай холбоотой алдаанд }
+
+    Meta:
+      type: object
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 10 }
+        total: { type: integer, example: 25 }
+        pages: { type: integer, example: 3 }
+
+    Venue:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: "Улсын Филармони" }
+        createdAt: { type: string, format: date-time }
+    VenueWithCount:
+      allOf:
+        - $ref: "#/components/schemas/Venue"
+        - type: object
+          properties:
+            _count:
+              type: object
+              properties:
+                events: { type: integer, example: 5 }
+    VenueInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1 }
+    VenueList:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Venue" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    Organizer:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: "Нүүдэлчин Ивент ХХК" }
+        phone: { type: string, nullable: true, example: "99001122" }
+        createdAt: { type: string, format: date-time }
+    OrganizerWithCount:
+      allOf:
+        - $ref: "#/components/schemas/Organizer"
+        - type: object
+          properties:
+            _count:
+              type: object
+              properties:
+                events: { type: integer, example: 3 }
+    OrganizerInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1 }
+        phone: { type: string, nullable: true }
+    OrganizerList:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Organizer" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    Event:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        title: { type: string, example: "Монголын симфони найрал хөгжмийн тоглолт" }
+        description: { type: string, nullable: true }
+        startsAt: { type: string, format: date-time }
+        durationMin: { type: integer, example: 120 }
+        capacity: { type: integer, example: 700 }
+        isOpen: { type: boolean, example: true }
+        venueId: { type: integer, example: 1 }
+        organizerId: { type: integer, nullable: true, example: 5 }
+        createdAt: { type: string, format: date-time }
+        venue: { $ref: "#/components/schemas/Venue" }
+        organizer:
+          allOf:
+            - $ref: "#/components/schemas/Organizer"
+          nullable: true
+    EventDetail:
+      allOf:
+        - $ref: "#/components/schemas/Event"
+        - type: object
+          properties:
+            _count:
+              type: object
+              properties:
+                tickets: { type: integer, example: 3 }
+    EventInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 1 }
+        description: { type: string, nullable: true }
+        startsAt: { type: string, format: date-time }
+        durationMin: { type: integer, minimum: 1 }
+        capacity: { type: integer, minimum: 1 }
+        isOpen: { type: boolean }
+        venueId: { type: integer, minimum: 1 }
+        organizerId: { type: integer, minimum: 1, nullable: true }
+    EventList:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Event" }
+        meta: { $ref: "#/components/schemas/Meta" }
+
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        quantity: { type: integer, example: 2 }
+        note: { type: string, nullable: true }
+        buyerName: { type: string, example: "Анхбаяр" }
+        eventId: { type: integer, example: 1 }
+        createdAt: { type: string, format: date-time }
+    TicketInput:
+      type: object
+      additionalProperties: false
+      properties:
+        buyerName: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 5 }
+        note: { type: string, nullable: true }
+    TicketList:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Ticket" }
+        meta: { $ref: "#/components/schemas/Meta" }
