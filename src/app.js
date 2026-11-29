@@ -4,6 +4,7 @@ import { logger } from "./middleware/logger.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import venuesRouter from "./routes/venues.router.js";
+import organizersRouter from "./routes/organizers.router.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -16,6 +17,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/venues", venuesRouter);
+app.use("/organizers", organizersRouter);
 
 app.use(notFound);
 app.use(errorHandler);
