@@ -33,3 +33,35 @@ export function parsePagination(query) {
 export function pageMeta(page, limit, total) {
   return { page, limit, total, pages: Math.ceil(total / limit) };
 }
+
+// "true" → true, "false" → false, бусад → 400
+export function parseBoolean(value, field) {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new HttpError(400, `${field} must be true or false`, field);
+}
+
+// Зөвшөөрөгдсөн утгуудын аль нэг байх ёстой
+export function parseEnum(value, allowed, field) {
+  if (typeof value !== "string" || !allowed.includes(value)) {
+    throw new HttpError(400, `${field} must be one of: ${allowed.join(", ")}`, field);
+  }
+  return value;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// "2027-01-31" → Date. endOfDay = true бол тэр өдрийн 23:59:59 хүртэл
+export function parseDateParam(value, field, endOfDay = false) {
+  if (typeof value !== "string") {
+    throw new HttpError(400, `${field} must be a date`, field);
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new HttpError(400, `${field} must be a valid date (e.g. 2027-01-31)`, field);
+  }
+  if (endOfDay && DATE_ONLY.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+}
