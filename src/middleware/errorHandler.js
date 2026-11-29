@@ -9,8 +9,8 @@ function sendError(res, status, message, field) {
 
 // "Event_venueId_fkey" → "venueId"
 function foreignKeyField(error) {
-  const name = String(error.meta?.field_name ?? "");
-  const match = name.match(/_(\w+?)_fkey/);
+  const text = JSON.stringify(error.meta ?? {}) + " " + error.message;
+  const match = text.match(/_(\w+?)_fkey/);
   return match ? match[1] : undefined;
 }
 
