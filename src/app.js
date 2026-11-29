@@ -3,6 +3,7 @@ import express from "express";
 import { logger } from "./middleware/logger.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import venuesRouter from "./routes/venues.router.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -14,7 +15,7 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Route-ууд 3-р үе шатанд энд нэмэгдэнэ
+app.use("/venues", venuesRouter);
 
 app.use(notFound);
 app.use(errorHandler);
